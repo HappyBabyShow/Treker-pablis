@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Трекер Публикатора</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #090D16;
+      color: #F1F5F9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeSlideIn 0.18s ease-out;
+    }
+    input[type="date"] {
+      color-scheme: dark;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Главный мобильный контейнер -->
+  <div id="app" class="w-full max-w-md mx-auto min-h-screen bg-[#0F172A] sm:border-x sm:border-slate-800/90 flex flex-col pb-24">
+    <!-- Рендерится через Vanilla JS -->
+  </div>
+
+  <!-- Модальное окно: Добавление / Редактирование телефона -->
+  <div id="phoneModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-xs p-0 sm:p-4">
+    <div class="w-full max-w-md bg-[#162033] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-700/80 overflow-hidden animate-fade-in max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-[#111928]">
+        <h2 id="phoneModalTitle" class="text-lg font-extrabold text-white">Добавить телефон</h2>
+        <button type="button" onclick="closePhoneModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="phoneForm" onsubmit="handleSavePhone(event)" class="p-5 space-y-4 overflow-y-auto">
+        <input type="hidden" id="editPhoneId" value="" />
+
+        <!-- Номер или название телефона -->
+        <div>
+          <label for="inputPhoneNum" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Номер или название телефона</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-bold">№</span>
+            <input id="inputPhoneNum" type="text" required placeholder="Например: 205"
+              class="w-full pl-9 pr-4 py-3 bg-[#0B111E] border border-slate-700 rounded-xl text-base font-bold text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+          </div>
+        </div>
+
+        <!-- Выбор статуса -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Статус работы</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-status-btn="warmup" onclick="selectFormStatus('warmup')"
+              class="status-choice-btn py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 transition">
+              <span class="text-base">🔥</span>
+              <span>Прогрев</span>
+            </button>
+            <button type="button" data-status-btn="posting" onclick="selectFormStatus('posting')"
+              class="status-choice-btn py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 transition">
+              <span class="text-base">🚀</span>
+              <span>Постинг</span>
+            </button>
+            <button type="button" data-status-btn="pause" onclick="selectFormStatus('pause')"
+              class="status-choice-btn py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 transition">
+              <span class="text-base">⏸</span>
+              <span>Стоп</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Активные соцсети -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Активные соцсети (оплата идёт за них)</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-pl-btn="ig" onclick="toggleFormPlatform('ig')"
+              class="form-pl-btn py-2.5 px-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <span>✓</span><span>Instagram</span>
+            </button>
+            <button type="button" data-pl-btn="tt" onclick="toggleFormPlatform('tt')"
+              class="form-pl-btn py-2.5 px-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <span>✓</span><span>TikTok</span>
+            </button>
+            <button type="button" data-pl-btn="yt" onclick="toggleFormPlatform('yt')"
+              class="form-pl-btn py-2.5 px-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <span>✓</span><span>YouTube</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Настройки Прогрева -->
+        <div id="warmupFields" class="hidden bg-orange-950/35 border border-orange-500/30 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="inputWarmupDay" class="text-xs font-bold text-orange-200">Текущий день прогрева (1–4):</label>
+            <select id="inputWarmupDay" onchange="syncWarmupDateFromDay()"
+              class="px-3 py-1.5 bg-[#0B111E] border border-orange-500/40 rounded-lg text-xs font-bold text-orange-200 focus:outline-none">
+              <option value="1">День 1 из 4</option>
+              <option value="2">День 2 из 4</option>
+              <option value="3">День 3 из 4</option>
+              <option value="4">День 4 из 4 (пруфы)</option>
+            </select>
+          </div>
+          <div>
+            <label for="inputWarmupUntil" class="block text-xs font-bold text-orange-200 mb-1">Финальный 4-й день (сдача пруфов до):</label>
+            <input id="inputWarmupUntil" type="date"
+              class="w-full px-3.5 py-2.5 bg-[#0B111E] border border-orange-500/40 rounded-xl text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+          <p class="text-[11px] text-orange-200/75 leading-relaxed">
+            На 4-й день сдаются скринкасты ленты/поиска и «Статус аккаунта» в бота, после апрува переводите телефон в «Постинг».
+          </p>
+        </div>
+
+        <!-- Настройки Постинга -->
+        <div id="postingFields" class="hidden bg-indigo-950/35 border border-indigo-500/30 rounded-2xl p-3.5 space-y-2">
+          <label class="block text-xs font-bold text-indigo-200">Режим публикаций</label>
+          <label class="flex items-start gap-3 p-2.5 bg-[#0B111E] rounded-xl border border-slate-700/80 cursor-pointer">
+            <input type="radio" name="postingMode" value="standard" checked onchange="toggleAlternatingParityBox()" class="mt-0.5 accent-indigo-500 w-4 h-4" />
+            <div>
+              <div class="text-xs font-bold text-white">Стандарт: 2 поста/день</div>
+              <div class="text-[11px] text-slate-400">1 новое видео + 1 перепаблишинг каждый день (интервал ≥ 3 ч)</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-3 p-2.5 bg-[#0B111E] rounded-xl border border-slate-700/80 cursor-pointer">
+            <input type="radio" name="postingMode" value="alternating" onchange="toggleAlternatingParityBox()" class="mt-0.5 accent-indigo-500 w-4 h-4" />
+            <div>
+              <div class="text-xs font-bold text-white">Чередование: 1 пост/день</div>
+              <div class="text-[11px] text-slate-400">Авторасчёт через день: Новое видео / Перепаблишинг</div>
+            </div>
+          </label>
+          <div id="alternatingParityBox" class="hidden pl-7 pr-1 pt-1">
+            <label for="inputAltTodayType" class="block text-[11px] font-semibold text-indigo-300 mb-1">Что выкладываем сегодня (от этой даты пойдёт расчёт):</label>
+            <select id="inputAltTodayType" class="w-full px-3 py-2 bg-[#0B111E] border border-indigo-500/40 rounded-lg text-xs font-bold text-white">
+              <option value="new">Сегодня: Новое видео (завтра Перепабл.)</option>
+              <option value="repub">Сегодня: Перепаблишинг (завтра Новое)</option>
+            </select>
+          </div>
+          <label class="flex items-start gap-3 p-2.5 bg-[#0B111E] rounded-xl border border-slate-700/80 cursor-pointer">
+            <input type="radio" name="postingMode" value="warmup_only" onchange="toggleAlternatingParityBox()" class="mt-0.5 accent-indigo-500 w-4 h-4" />
+            <div>
+              <div class="text-xs font-bold text-white">Только подогрев (без роликов)</div>
+              <div class="text-[11px] text-slate-400">2 захода подогрева в день, если бот не выдал видео</div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Заметка -->
+        <div>
+          <label for="inputPhoneNote" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Заметка / нюанс (необязательно)</label>
+          <textarea id="inputPhoneNote" rows="2" placeholder="Например: брать видео вручную в ленте бота"
+            class="w-full px-3.5 py-2.5 bg-[#0B111E] border border-slate-700 rounded-xl text-sm text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"></textarea>
+        </div>
+
+        <!-- Кнопки сохранения и удаления -->
+        <div class="pt-2 flex flex-col gap-2">
+          <button type="submit" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-lg shadow-indigo-950/50 transition">
+            Сохранить телефон
+          </button>
+          <div id="deletePhoneWrapper" class="hidden pt-1">
+            <button type="button" id="deletePhoneBtn" onclick="triggerDeletePhone()"
+              class="w-full py-2.5 bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 font-semibold text-xs rounded-xl border border-rose-500/30 transition">
+              Удалить телефон из списка
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Массовое добавление списком -->
+  <div id="bulkModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-xs p-0 sm:p-4">
+    <div class="w-full max-w-md bg-[#162033] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-700/80 overflow-hidden animate-fade-in max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-[#111928]">
+        <h2 class="text-lg font-extrabold text-white">+ Добавить списком</h2>
+        <button type="button" onclick="closeBulkModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveBulkPhones(event)" class="p-5 space-y-4 overflow-y-auto">
+        <div>
+          <label for="bulkNumbersInput" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+            Номера телефонов (через запятую, пробел или с новой строки)
+          </label>
+          <textarea id="bulkNumbersInput" rows="3" required placeholder="Например: 205, 206, 207, 74, 107"
+            class="w-full px-3.5 py-3 bg-[#0B111E] border border-slate-700 rounded-xl text-sm font-bold text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Общий статус для добавляемых</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-bulk-status="warmup" onclick="selectBulkStatus('warmup')"
+              class="bulk-status-btn py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 transition">
+              <span class="text-base">🔥</span><span>Прогрев</span>
+            </button>
+            <button type="button" data-bulk-status="posting" onclick="selectBulkStatus('posting')"
+              class="bulk-status-btn py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 transition">
+              <span class="text-base">🚀</span><span>Постинг</span>
+            </button>
+            <button type="button" data-bulk-status="pause" onclick="selectBulkStatus('pause')"
+              class="bulk-status-btn py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 transition">
+              <span class="text-base">⏸</span><span>Стоп</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="bulkWarmupFields" class="hidden bg-orange-950/35 border border-orange-500/30 rounded-2xl p-3.5 space-y-1.5">
+          <label for="bulkWarmupUntil" class="block text-xs font-bold text-orange-200">Финальный 4-й день прогрева</label>
+          <input id="bulkWarmupUntil" type="date"
+            class="w-full px-3.5 py-2.5 bg-[#0B111E] border border-orange-500/40 rounded-xl text-sm font-bold text-white focus:outline-none" />
+        </div>
+
+        <div id="bulkPostingFields" class="hidden bg-indigo-950/35 border border-indigo-500/30 rounded-2xl p-3.5 space-y-2">
+          <label class="block text-xs font-bold text-indigo-200">Общий режим постинга</label>
+          <select id="bulkPostingMode" class="w-full px-3 py-2.5 bg-[#0B111E] border border-indigo-500/40 rounded-xl text-xs font-bold text-white">
+            <option value="standard">Стандарт (2 поста/день: 1 новое + 1 перепабл.)</option>
+            <option value="alternating">Чередование (1 пост/день: Новое / Перепабл.)</option>
+            <option value="warmup_only">Только подогрев (без роликов)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-lg shadow-indigo-950/50 transition">
+          Добавить все указанные телефоны
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Локальный кэш и резервные копии -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-xs p-0 sm:p-4">
+    <div class="w-full max-w-md bg-[#162033] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-700/80 overflow-hidden animate-fade-in max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-[#111928]">
+        <h2 class="text-base sm:text-lg font-extrabold text-white">Локальный кэш и резервные копии</h2>
+        <button type="button" onclick="closeSettingsModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3.5 overflow-y-auto">
+        <!-- Статус тройного локального дублирования -->
+        <div class="bg-[#0B111E] border border-slate-800 rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-200">Тройное локальное хранение</span>
+            <span id="settingsLastSaved" class="text-[11px] font-semibold text-emerald-400">Только что</span>
+          </div>
+          <div class="space-y-1.5 text-xs">
+            <div class="flex items-center justify-between py-1 px-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+              <span class="text-slate-400">1. Основной localStorage</span>
+              <span id="statusPrimaryLS" class="font-bold text-emerald-400">Активен ✓</span>
+            </div>
+            <div class="flex items-center justify-between py-1 px-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+              <span class="text-slate-400">2. Зеркало localStorage</span>
+              <span id="statusMirrorLS" class="font-bold text-emerald-400">Активен ✓</span>
+            </div>
+            <div class="flex items-center justify-between py-1 px-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+              <span class="text-slate-400">3. База IndexedDB</span>
+              <span id="statusIDB" class="font-bold text-emerald-400">Синхронизирована ✓</span>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed pt-0.5">
+            Приложение работает 100% автономно без облака. Даже если вы удалите все телефоны, список останется пустым после перезагрузки.
+          </p>
+        </div>
+
+        <!-- Экспорт резервной копии -->
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="handleDownloadBackup()"
+            class="p-3.5 text-left rounded-2xl border border-slate-700/80 bg-[#0B111E] hover:bg-slate-800/80 active:scale-[0.98] transition flex flex-col justify-between gap-1.5">
+            <span class="text-xl">💾</span>
+            <div class="text-xs font-bold text-white leading-snug">Скачать резервную копию (.json)</div>
+          </button>
+
+          <button type="button" onclick="handleCopyBackupJson()"
+            class="p-3.5 text-left rounded-2xl border border-slate-700/80 bg-[#0B111E] hover:bg-slate-800/80 active:scale-[0.98] transition flex flex-col justify-between gap-1.5">
+            <span class="text-xl">📋</span>
+            <div class="text-xs font-bold text-white leading-snug">Скопировать JSON</div>
+          </button>
+        </div>
+
+        <!-- Импорт из файла (.json) или вставка текста -->
+        <div class="bg-[#0B111E] border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-200">Восстановление из копии</span>
+            <label class="px-3 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-xs font-bold cursor-pointer transition">
+              Загрузить из файла (.json)
+              <input type="file" accept=".json,application/json" onchange="handleImportFile(event)" class="hidden" />
+            </label>
+          </div>
+          <textarea id="importJsonText" rows="3" placeholder="Или вставьте сюда скопированный JSON-текст резервной копии..."
+            class="w-full p-2.5 bg-[#111928] border border-slate-700 rounded-xl text-xs font-mono text-slate-200 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          <button type="button" onclick="handleImportText()"
+            class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl border border-slate-700 transition">
+            Восстановить из вставленного JSON
+          </button>
+        </div>
+
+        <!-- Сброс отметок дня и полная очистка списка -->
+        <button type="button" onclick="handleResetTodayMarks()"
+          class="w-full p-3.5 text-left rounded-2xl border border-amber-500/30 bg-amber-950/30 hover:bg-amber-950/50 transition flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-amber-200">Сбросить отметки за выбранный день</div>
+            <div class="text-[11px] text-amber-300/70 mt-0.5">Снимет галочки Утра и Вечера за текущую дату</div>
+          </div>
+          <span class="text-lg">🔄</span>
+        </button>
+
+        <button type="button" onclick="handleClearAll()"
+          class="w-full p-3.5 text-left rounded-2xl border border-rose-500/30 bg-rose-950/30 hover:bg-rose-950/50 transition flex items-center justify-between">
+          <div>
+            <div id="clearAllTitle" class="text-xs font-bold text-rose-200">Очистить список телефонов</div>
+            <div id="clearAllSub" class="text-[11px] text-rose-300/70 mt-0.5">Оставит пустой список (initialized: true) без автосброса</div>
+          </div>
+          <span class="text-lg">🗑</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Всплывающее уведомление (Toast) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 translate-y-2">
+    <div class="bg-slate-900 border border-slate-700 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 whitespace-nowrap">
+      <span id="toastIcon">✅</span>
+      <span id="toastText">Сохранено</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * ТРЕКЕР ПУБЛИКАТОРА — 100% АВТОНОМНОЕ ТРОЙНОЕ ЛОКАЛЬНОЕ ХРАНЕНИЕ
+     * 1. Основной localStorage: icg_publisher_tracker_primary_v1
+     * 2. Зеркальный localStorage: icg_publisher_tracker_mirror_v1
+     * 3. IndexedDB: ICGPublisherTrackerDB -> store 'kv' -> key 'state'
+     * ============================================================================
+     */
+    const PRIMARY_LS_KEY = 'icg_publisher_tracker_primary_v1';
+    const MIRROR_LS_KEY = 'icg_publisher_tracker_mirror_v1';
+    const IDB_NAME = 'ICGPublisherTrackerDB';
+    const IDB_STORE = 'kv';
+    const IDB_KEY = 'state';
+
+    const storageStatus = {
+      primaryLS: true,
+      mirrorLS: true,
+      idb: false,
+      lastSavedAt: null
+    };
+
+    // Утилиты дат
+    function toDateStr(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseLocalDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d, 12, 0, 0);
+    }
+
+    function addDays(dateStr, days) {
+      const d = parseLocalDate(dateStr);
+      d.setDate(d.getDate() + days);
+      return toDateStr(d);
+    }
+
+    function diffDays(dateStrA, dateStrB) {
+      const a = parseLocalDate(dateStrA);
+      const b = parseLocalDate(dateStrB);
+      return Math.round((a - b) / 86400000);
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr || !dateStr.includes('-')) return '';
+      const [, m, d] = dateStr.split('-');
+      return `${d}.${m}`;
+    }
+
+    function getMondayOfWeek(dateStr) {
+      const d = parseLocalDate(dateStr);
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      return toDateStr(d);
+    }
+
+    function normalizePhone(p) {
+      return {
+        id: String(p.id || ('p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6))),
+        num: String(p.num || '').trim(),
+        status: ['warmup', 'posting', 'pause'].includes(p.status) ? p.status : 'posting',
+        postingMode: ['standard', 'alternating', 'warmup_only'].includes(p.postingMode) ? p.postingMode : 'standard',
+        altAnchorDate: p.altAnchorDate || toDateStr(new Date()),
+        altAnchorType: p.altAnchorType === 'repub' ? 'repub' : 'new',
+        warmupUntil: p.warmupUntil || '',
+        platforms: {
+          ig: p.platforms?.ig !== false,
+          tt: p.platforms?.tt !== false,
+          yt: p.platforms?.yt !== false
+        },
+        note: String(p.note || '')
+      };
+    }
+
+    function validateStatePayload(obj) {
+      if (!obj || typeof obj !== 'object') return null;
+      if (!Array.isArray(obj.phones)) return null;
+      return {
+        initialized: true,
+        phones: obj.phones.map(normalizePhone),
+        logs: obj.logs && typeof obj.logs === 'object' ? obj.logs : {},
+        comments: obj.comments && typeof obj.comments === 'object' ? obj.comments : {},
+        updatedAt: Number(obj.updatedAt || Date.now())
+      };
+    }
+
+    // Работа с IndexedDB
+    function openTrackerIDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('IndexedDB не поддерживается'));
+          return;
+        }
+        const request = indexedDB.open(IDB_NAME, 1);
+        request.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function writeToIDB(payload) {
+      try {
+        const db = await openTrackerIDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          const store = tx.objectStore(IDB_STORE);
+          store.put(payload, IDB_KEY);
+          tx.oncomplete = () => {
+            db.close();
+            storageStatus.idb = true;
+            resolve(true);
+          };
+          tx.onerror = () => {
+            db.close();
+            storageStatus.idb = false;
+            reject(tx.error);
+          };
+        });
+      } catch (e) {
+        storageStatus.idb = false;
+        return false;
+      }
+    }
+
+    async function readFromIDB() {
+      try {
+        const db = await openTrackerIDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const store = tx.objectStore(IDB_STORE);
+          const req = store.get(IDB_KEY);
+          req.onsuccess = () => {
+            db.close();
+            storageStatus.idb = true;
+            resolve(validateStatePayload(req.result));
+          };
+          req.onerror = () => {
+            db.close();
+            storageStatus.idb = false;
+            resolve(null);
+          };
+        });
+      } catch (e) {
+        storageStatus.idb = false;
+        return null;
+      }
+    }
+
+    function readFromLocalStorageKey(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        return validateStatePayload(JSON.parse(raw));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    const now = new Date();
+    const todayStr = toDateStr(now);
+
+    let state = {
+      initialized: true,
+      phones: [],
+      logs: {},
+      comments: {},
+      updatedAt: 0,
+      selectedDate: todayStr,
+      weekAnchorMonday: getMondayOfWeek(todayStr),
+      activeRound: now.getHours() < 15 ? 'r1' : 'r2',
+      filter: 'all',
+      expandedPhoneId: null
+    };
+
+    // Мгновенное тройное сохранение (Primary LS + Mirror LS + IndexedDB)
+    async function saveAllTripleStorage() {
+      state.initialized = true;
+      state.updatedAt = Date.now();
+      storageStatus.lastSavedAt = state.updatedAt;
+
+      const payload = {
+        initialized: true,
+        phones: state.phones,
+        logs: state.logs,
+        comments: state.comments,
+        updatedAt: state.updatedAt
+      };
+      const serialized = JSON.stringify(payload);
+
+      try {
+        localStorage.setItem(PRIMARY_LS_KEY, serialized);
+        storageStatus.primaryLS = true;
+      } catch (e) {
+        storageStatus.primaryLS = false;
+      }
+
+      try {
+        localStorage.setItem(MIRROR_LS_KEY, serialized);
+        storageStatus.mirrorLS = true;
+      } catch (e) {
+        storageStatus.mirrorLS = false;
+      }
+
+      await writeToIDB(payload);
+      updateStorageBadgesUI();
+    }
+
+    function updateStorageBadgesUI() {
+      const headerBadge = document.getElementById('localCacheBadge');
+      if (headerBadge) {
+        headerBadge.textContent = 'Сохранено локально · Кэш + зеркало';
+      }
+      const pEl = document.getElementById('statusPrimaryLS');
+      const mEl = document.getElementById('statusMirrorLS');
+      const iEl = document.getElementById('statusIDB');
+      const tEl = document.getElementById('settingsLastSaved');
+
+      if (pEl) {
+        pEl.textContent = storageStatus.primaryLS ? 'Активен ✓' : 'Ошибка записи';
+        pEl.className = storageStatus.primaryLS ? 'font-bold text-emerald-400' : 'font-bold text-rose-400';
+      }
+      if (mEl) {
+        mEl.textContent = storageStatus.mirrorLS ? 'Активен ✓' : 'Ошибка записи';
+        mEl.className = storageStatus.mirrorLS ? 'font-bold text-emerald-400' : 'font-bold text-rose-400';
+      }
+      if (iEl) {
+        iEl.textContent = storageStatus.idb ? 'Синхронизирована ✓' : 'Резерв localStorage';
+        iEl.className = storageStatus.idb ? 'font-bold text-emerald-400' : 'font-bold text-amber-400';
+      }
+      if (tEl && storageStatus.lastSavedAt) {
+        const d = new Date(storageStatus.lastSavedAt);
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        tEl.textContent = `Обновлено в ${hh}:${mm}:${ss}`;
+      }
+    }
+
+    // Восстановление из 3 локальных источников при запуске (никогда не подставляет чужие данные)
+    async function bootstrapTripleStorage() {
+      const primaryData = readFromLocalStorageKey(PRIMARY_LS_KEY);
+      const mirrorData = readFromLocalStorageKey(MIRROR_LS_KEY);
+      const idbData = await readFromIDB();
+
+      const candidates = [primaryData, mirrorData, idbData].filter(Boolean);
+
+      if (candidates.length > 0) {
+        // Выбираем самую свежую валидную копию среди доступных хранилищ
+        candidates.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        const best = candidates[0];
+        state.initialized = true;
+        state.phones = best.phones;
+        state.logs = best.logs;
+        state.comments = best.comments;
+        state.updatedAt = best.updatedAt;
+      } else {
+        // Самый первый запуск: фиксируем пустой список с initialized: true
+        state.initialized = true;
+        state.phones = [];
+        state.logs = {};
+        state.comments = {};
+        state.updatedAt = Date.now();
+      }
+
+      // Синхронизируем все три копии между собой
+      await saveAllTripleStorage();
+    }
+
+    function getActivePlatformKeys(phone) {
+      const pl = phone.platforms || { ig: true, tt: true, yt: true };
+      const keys = [];
+      if (pl.ig) keys.push('ig');
+      if (pl.tt) keys.push('tt');
+      if (pl.yt) keys.push('yt');
+      return keys.length > 0 ? keys : ['ig', 'tt', 'yt'];
+    }
+
+    function getPhoneDayLog(dateStr, phoneId) {
+      if (!state.logs[dateStr]) state.logs[dateStr] = {};
+      if (!state.logs[dateStr][phoneId]) {
+        state.logs[dateStr][phoneId] = {
+          r1: { ig: false, tt: false, yt: false },
+          r2: { ig: false, tt: false, yt: false }
+        };
+      }
+      return state.logs[dateStr][phoneId];
+    }
+
+    function isRoundDone(dateStr, phone, roundKey) {
+      if (phone.status === 'pause') return true;
+      const log = getPhoneDayLog(dateStr, phone.id)[roundKey];
+      const activeKeys = getActivePlatformKeys(phone);
+      return activeKeys.every(k => Boolean(log[k]));
+    }
+
+    function isFullDayDone(dateStr, phone) {
+      if (phone.status === 'pause') return true;
+      return isRoundDone(dateStr, phone, 'r1') && isRoundDone(dateStr, phone, 'r2');
+    }
+
+    function autoSelectFirstUncompleted() {
+      const next = state.phones.find(p => p.status !== 'pause' && !isRoundDone(state.selectedDate, p, state.activeRound));
+      if (next) {
+        state.expandedPhoneId = next.id;
+      } else if (state.phones.length > 0) {
+        state.expandedPhoneId = state.phones[0].id;
+      } else {
+        state.expandedPhoneId = null;
+      }
+    }
+
+    function getAlternatingPostType(phone, dateStr) {
+      const anchor = phone.altAnchorDate || '2026-11-19';
+      const anchorIsNew = phone.altAnchorType !== 'repub';
+      const delta = Math.abs(diffDays(dateStr, anchor));
+      const isSameAsAnchor = delta % 2 === 0;
+      const isNewToday = isSameAsAnchor ? anchorIsNew : !anchorIsNew;
+      return isNewToday ? 'Новое видео' : 'Перепаблишинг';
+    }
+
+    // Умные напоминания по календарю
+    function getCalendarReminders(dateStr) {
+      const d = parseLocalDate(dateStr);
+      const dayOfMonth = d.getDate();
+      const lastDayOfMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      const dayOfWeek = d.getDay();
+      const reminders = [];
+
+      if (dayOfMonth === 15 || dayOfMonth === 30 || (lastDayOfMonth < 30 && dayOfMonth === lastDayOfMonth)) {
+        reminders.push({
+          color: 'bg-rose-950/55 border-rose-500/40 text-rose-200',
+          text: '📦 День запроса ZIP-архивов (15 / 30 число): выгрузить и отметить все 4 раздела — лайки, комментарии, сохранения, подписки'
+        });
+      }
+      if (dayOfMonth === 1 || dayOfMonth === 16) {
+        reminders.push({
+          color: 'bg-amber-950/55 border-amber-500/40 text-amber-200',
+          text: '📦 Контроль сдачи ZIP-архивов (1 / 16 число): убедитесь, что архивы за прошлый период сданы до дедлайна'
+        });
+      }
+      if (dayOfWeek === 1) {
+        reminders.push({
+          color: 'bg-amber-950/50 border-amber-500/35 text-amber-200',
+          text: '⏱ Понедельник (до 23:59): сдать 1 скрин Экранного времени за прошлую неделю со всех 3 соцсетей'
+        });
+      }
+      if (dayOfWeek === 2) {
+        reminders.push({
+          color: 'bg-sky-950/50 border-sky-500/35 text-sky-200',
+          text: '📍 Вторник (до 23:59): Гео, пол и возраст (2 скрина) + 🛡 Профиль и «Статус аккаунта» по каждой соцсети'
+        });
+      }
+      if (dayOfWeek === 3) {
+        reminders.push({
+          color: 'bg-purple-950/50 border-purple-500/35 text-purple-200',
+          text: '🔔 Среда (до 23:59): сдать скрины Истории уведомлений (только Instagram)'
+        });
+      }
+      if (dayOfWeek === 5) {
+        reminders.push({
+          color: 'bg-emerald-950/50 border-emerald-500/35 text-emerald-200',
+          text: '📌 Пятница (до 23:59): проверить и обновить закрепы лучших залётов'
+        });
+      }
+      if (dayOfWeek === 6 || dayOfWeek === 0) {
+        reminders.push({
+          color: 'bg-slate-800/80 border-slate-700 text-slate-300',
+          text: '🗓 Суббота–Воскресенье: без недельных сборов — только ежедневный постинг и подогрев'
+        });
+      }
+      return reminders;
+    }
+
+    /**
+     * ============================================================================
+     * УМНЫЙ СОВЕТНИК ПО КОММЕНТАРИЯМ (НЕДЕЛЯ ПН–ВС + СУТОЧНЫЙ ПОТОЛОК)
+     * ============================================================================
+     */
+    function getCommentCount(dateStr, phoneId, platform) {
+      const monday = getMondayOfWeek(dateStr);
+      return state.comments?.[monday]?.[phoneId]?.[dateStr]?.[platform] || 0;
+    }
+
+    function getWeeklyCommentTotal(dateStr, phoneId, platform) {
+      const monday = getMondayOfWeek(dateStr);
+      const phoneWeek = state.comments?.[monday]?.[phoneId];
+      if (!phoneWeek) return 0;
+      let sum = 0;
+      for (let i = 0; i < 7; i++) {
+        const d = addDays(monday, i);
+        sum += phoneWeek[d]?.[platform] || 0;
+      }
+      return sum;
+    }
+
+    function adjustComment(phoneId, platform, delta) {
+      const dateStr = state.selectedDate;
+      const monday = getMondayOfWeek(dateStr);
+      if (!state.comments[monday]) state.comments[monday] = {};
+      if (!state.comments[monday][phoneId]) state.comments[monday][phoneId] = {};
+      if (!state.comments[monday][phoneId][dateStr]) {
+        state.comments[monday][phoneId][dateStr] = { ig: 0, tt: 0, yt: 0 };
+      }
+      const current = state.comments[monday][phoneId][dateStr][platform] || 0;
+      state.comments[monday][phoneId][dateStr][platform] = Math.max(0, current + delta);
+      saveAllTripleStorage();
+      render();
+    }
+
+    function getCommentAdvice(phone, platform, dateStr) {
+      const todayCount = getCommentCount(dateStr, phone.id, platform);
+      const weekCount = getWeeklyCommentTotal(dateStr, phone.id, platform);
+
+      if (phone.status === 'warmup') {
+        if (todayCount >= 2) {
+          return {
+            badgeClass: 'bg-rose-950/60 text-rose-200 border-rose-500/35',
+            text: '🛑 Суточный потолок прогрева (2/2) достигнут — перенеси на завтра'
+          };
+        }
+        if (todayCount === 1) {
+          return {
+            badgeClass: 'bg-amber-950/60 text-amber-200 border-amber-500/35',
+            text: '🟡 1 комм. есть (норма 1–2/день). Можно ещё 1 вечером на другой аккаунт'
+          };
+        }
+        return {
+          badgeClass: 'bg-emerald-950/60 text-emerald-200 border-emerald-500/35',
+          text: '🟢 Можно оставить 1 комм. в этот заход (норма прогрева 1–2/день)'
+        };
+      }
+
+      const rules = {
+        ig: { min: 6, max: 18, cap: 3 },
+        tt: { min: 2, max: 3, cap: 1 },
+        yt: { min: 1, max: 2, cap: 1 }
+      };
+      const rule = rules[platform];
+
+      const monday = getMondayOfWeek(dateStr);
+      const dayIdx = diffDays(dateStr, monday); // 0=Пн .. 6=Вс
+      const remainingDaysAfterToday = 6 - dayIdx;
+      const yesterdayStr = addDays(dateStr, -1);
+      const yesterdayCount = dayIdx > 0 ? getCommentCount(yesterdayStr, phone.id, platform) : 0;
+
+      if (todayCount >= rule.cap) {
+        return {
+          badgeClass: 'bg-rose-950/60 text-rose-200 border-rose-500/35',
+          text: `🛑 Суточный потолок ${todayCount}/${rule.cap} в день достигнут — перенеси на завтра`
+        };
+      }
+
+      if (weekCount >= rule.max) {
+        return {
+          badgeClass: 'bg-emerald-950/60 text-emerald-200 border-emerald-500/35',
+          text: `✅ Недельная норма выполнена (${weekCount}/${rule.max}) — больше не комментируем`
+        };
+      }
+
+      if ((platform === 'tt' || platform === 'yt') && yesterdayCount > 0 && remainingDaysAfterToday >= (rule.min - weekCount)) {
+        return {
+          badgeClass: 'bg-amber-950/60 text-amber-200 border-amber-500/35',
+          text: `🟡 Лучше оставить завтра — соблюдаем паузу (вчера уже был комм., за нед. ${weekCount}/${rule.max})`
+        };
+      }
+
+      if (weekCount >= rule.min) {
+        return {
+          badgeClass: 'bg-emerald-950/60 text-emerald-200 border-emerald-500/35',
+          text: `🟢 Минимум недели закрыт (${weekCount}/${rule.max}) — можно оставить 1 комм. сегодня`
+        };
+      }
+
+      const leftToMin = rule.min - weekCount;
+      return {
+        badgeClass: 'bg-emerald-950/60 text-emerald-200 border-emerald-500/35',
+        text: `🟢 Можно оставить 1 комм. сегодня (до минимума недели осталось ${leftToMin})`
+      };
+    }
+
+    /**
+     * ============================================================================
+     * ДЕЙСТВИЯ ПОЛЬЗОВАТЕЛЯ
+     * ============================================================================
+     */
+    function selectCalendarDate(dateStr) {
+      state.selectedDate = dateStr;
+      state.weekAnchorMonday = getMondayOfWeek(dateStr);
+      state.activeRound = (dateStr === todayStr && new Date().getHours() >= 15) ? 'r2' : 'r1';
+      autoSelectFirstUncompleted();
+      render();
+    }
+
+    function shiftWeek(offsetWeeks) {
+      const nextMonday = addDays(state.weekAnchorMonday, offsetWeeks * 7);
+      state.weekAnchorMonday = nextMonday;
+      state.selectedDate = nextMonday;
+      state.activeRound = (nextMonday === todayStr && new Date().getHours() >= 15) ? 'r2' : 'r1';
+      autoSelectFirstUncompleted();
+      render();
+    }
+
+    function jumpToToday() {
+      const freshToday = toDateStr(new Date());
+      state.selectedDate = freshToday;
+      state.weekAnchorMonday = getMondayOfWeek(freshToday);
+      state.activeRound = new Date().getHours() < 15 ? 'r1' : 'r2';
+      autoSelectFirstUncompleted();
+      render();
+    }
+
+    function setActiveRound(roundKey) {
+      state.activeRound = roundKey;
+      autoSelectFirstUncompleted();
+      render();
+    }
+
+    function setFilter(filterKey) {
+      state.filter = filterKey;
+      render();
+    }
+
+    function toggleExpandPhone(phoneId) {
+      state.expandedPhoneId = state.expandedPhoneId === phoneId ? null : phoneId;
+      render();
+    }
+
+    function movePhoneOrder(phoneId, direction, event) {
+      if (event) event.stopPropagation();
+      const idx = state.phones.findIndex(p => p.id === phoneId);
+      if (idx === -1) return;
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= state.phones.length) return;
+
+      const updated = [...state.phones];
+      const [moved] = updated.splice(idx, 1);
+      updated.splice(targetIdx, 0, moved);
+      state.phones = updated;
+      saveAllTripleStorage();
+      render();
+    }
+
+    function toggleWarmupPostingOneTap(phoneId, event) {
+      if (event) event.stopPropagation();
+      const phone = state.phones.find(p => p.id === phoneId);
+      if (!phone) return;
+
+      if (phone.status === 'warmup') {
+        phone.status = 'posting';
+        phone.postingMode = phone.postingMode || 'standard';
+        showToast(`№${phone.num} переведён в Постинг`, '🚀');
+      } else {
+        phone.status = 'warmup';
+        if (!phone.warmupUntil || diffDays(phone.warmupUntil, state.selectedDate) < 0) {
+          phone.warmupUntil = addDays(state.selectedDate, 3);
+        }
+        showToast(`№${phone.num} переведён в Прогрев`, '🔥');
+      }
+      saveAllTripleStorage();
+      render();
+    }
+
+    function togglePlatformCheck(phoneId, platform) {
+      const phone = state.phones.find(p => p.id === phoneId);
+      if (!phone) return;
+      const log = getPhoneDayLog(state.selectedDate, phoneId);
+      const round = state.activeRound;
+      log[round][platform] = !log[round][platform];
+      saveAllTripleStorage();
+
+      if (round === 'r1' && isRoundDone(state.selectedDate, phone, 'r1')) {
+        showToast('Утренний заход закрыт! Вечерний — через 3–4 часа', '☀️');
+      }
+      render();
+    }
+
+    function completeAndNextPhone(phoneId) {
+      const phone = state.phones.find(p => p.id === phoneId);
+      if (!phone) return;
+      const log = getPhoneDayLog(state.selectedDate, phoneId);
+      const round = state.activeRound;
+      const activeKeys = getActivePlatformKeys(phone);
+      activeKeys.forEach(k => { log[round][k] = true; });
+      saveAllTripleStorage();
+
+      const currentIndex = state.phones.findIndex(p => p.id === phoneId);
+      let nextPhone = null;
+
+      for (let i = currentIndex + 1; i < state.phones.length; i++) {
+        const p = state.phones[i];
+        if (p.status !== 'pause' && !isRoundDone(state.selectedDate, p, round)) {
+          nextPhone = p;
+          break;
+        }
+      }
+      if (!nextPhone) {
+        for (let i = 0; i < currentIndex; i++) {
+          const p = state.phones[i];
+          if (p.status !== 'pause' && !isRoundDone(state.selectedDate, p, round)) {
+            nextPhone = p;
+            break;
+          }
+        }
+      }
+
+      if (nextPhone) {
+        state.expandedPhoneId = nextPhone.id;
+        showToast(`Следующий по очереди: Телефон №${nextPhone.num}`, '📲');
+      } else {
+        state.expandedPhoneId = null;
+        showToast(round === 'r1' ? 'Все телефоны на Утро выполнены!' : 'Все телефоны на Вечер выполнены!', '🎉');
+      }
+
+      render();
+
+      if (nextPhone) {
+        setTimeout(() => {
+          const el = document.getElementById(`card-${nextPhone.id}`);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * МОДАЛЬНЫЕ ОКНА: ФОРМА ТЕЛЕФОНА, СПИСОК, РЕЗЕРВНЫЕ КОПИИ
+     * ============================================================================
+     */
+    let currentFormStatus = 'posting';
+    let formPlatforms = { ig: true, tt: true, yt: true };
+    let deleteConfirmArmed = false;
+
+    function selectFormStatus(status) {
+      currentFormStatus = status;
+      document.querySelectorAll('.status-choice-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-status-btn') === status;
+        btn.className = isSelected
+          ? 'status-choice-btn py-2.5 px-2 rounded-xl border-2 border-indigo-500 bg-indigo-600/25 text-white text-xs font-bold flex flex-col items-center gap-1 transition'
+          : 'status-choice-btn py-2.5 px-2 rounded-xl border border-slate-700 bg-[#0B111E] text-slate-400 hover:text-slate-200 text-xs font-bold flex flex-col items-center gap-1 transition';
+      });
+
+      document.getElementById('warmupFields').classList.toggle('hidden', status !== 'warmup');
+      document.getElementById('postingFields').classList.toggle('hidden', status !== 'posting');
+      toggleAlternatingParityBox();
+    }
+
+    function toggleAlternatingParityBox() {
+      const checked = document.querySelector('input[name="postingMode"]:checked');
+      const isAlt = currentFormStatus === 'posting' && checked && checked.value === 'alternating';
+      document.getElementById('alternatingParityBox').classList.toggle('hidden', !isAlt);
+    }
+
+    function syncWarmupDateFromDay() {
+      const dayVal = Number(document.getElementById('inputWarmupDay').value || 1);
+      const remaining = Math.max(0, 4 - dayVal);
+      document.getElementById('inputWarmupUntil').value = addDays(state.selectedDate, remaining);
+    }
+
+    function updateFormPlatformButtons() {
+      document.querySelectorAll('.form-pl-btn').forEach(btn => {
+        const key = btn.getAttribute('data-pl-btn');
+        const active = Boolean(formPlatforms[key]);
+        btn.className = active
+          ? 'form-pl-btn py-2.5 px-2 rounded-xl border-2 border-emerald-500 bg-emerald-950/50 text-emerald-200 text-xs font-bold flex items-center justify-center gap-1 transition'
+          : 'form-pl-btn py-2.5 px-2 rounded-xl border border-slate-700 bg-[#0B111E] text-slate-500 text-xs font-bold flex items-center justify-center gap-1 transition';
+        btn.firstElementChild.textContent = active ? '✓' : '○';
+      });
+    }
+
+    function toggleFormPlatform(key) {
+      const future = { ...formPlatforms, [key]: !formPlatforms[key] };
+      if (!future.ig && !future.tt && !future.yt) {
+        showToast('Оставьте активной хотя бы 1 соцсеть', '⚠️');
+        return;
+      }
+      formPlatforms = future;
+      updateFormPlatformButtons();
+    }
+
+    function openAddPhoneModal() {
+      deleteConfirmArmed = false;
+      document.getElementById('phoneModalTitle').textContent = 'Добавить телефон';
+      document.getElementById('editPhoneId').value = '';
+      document.getElementById('inputPhoneNum').value = '';
+      document.getElementById('inputWarmupDay').value = '1';
+      document.getElementById('inputWarmupUntil').value = addDays(state.selectedDate, 3);
+      document.getElementById('inputPhoneNote').value = '';
+      document.querySelector('input[name="postingMode"][value="standard"]').checked = true;
+      document.getElementById('inputAltTodayType').value = 'new';
+      document.getElementById('deletePhoneWrapper').classList.add('hidden');
+      formPlatforms = { ig: true, tt: true, yt: true };
+      updateFormPlatformButtons();
+      selectFormStatus('posting');
+
+      const modal = document.getElementById('phoneModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('inputPhoneNum').focus(), 50);
+    }
+
+    function openEditPhoneModal(phoneId, event) {
+      if (event) event.stopPropagation();
+      const phone = state.phones.find(p => p.id === phoneId);
+      if (!phone) return;
+
+      deleteConfirmArmed = false;
+      document.getElementById('phoneModalTitle').textContent = `Настройки №${phone.num}`;
+      document.getElementById('editPhoneId').value = phone.id;
+      document.getElementById('inputPhoneNum').value = phone.num;
+
+      const endStr = phone.warmupUntil || addDays(state.selectedDate, 3);
+      document.getElementById('inputWarmupUntil').value = endStr;
+      const daysLeft = diffDays(endStr, state.selectedDate);
+      const inferredDay = Math.min(4, Math.max(1, 4 - daysLeft));
+      document.getElementById('inputWarmupDay').value = String(inferredDay);
+
+      document.getElementById('inputPhoneNote').value = phone.note || '';
+
+      const mode = phone.postingMode || 'standard';
+      const radio = document.querySelector(`input[name="postingMode"][value="${mode}"]`);
+      if (radio) radio.checked = true;
+
+      if (mode === 'alternating') {
+        const currentType = getAlternatingPostType(phone, state.selectedDate);
+        document.getElementById('inputAltTodayType').value = currentType === 'Перепаблишинг' ? 'repub' : 'new';
+      } else {
+        document.getElementById('inputAltTodayType').value = 'new';
+      }
+
+      formPlatforms = {
+        ig: phone.platforms?.ig !== false,
+        tt: phone.platforms?.tt !== false,
+        yt: phone.platforms?.yt !== false
+      };
+      updateFormPlatformButtons();
+
+      const delBtn = document.getElementById('deletePhoneBtn');
+      delBtn.textContent = 'Удалить телефон из списка';
+      delBtn.className = 'w-full py-2.5 bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 font-semibold text-xs rounded-xl border border-rose-500/30 transition';
+      document.getElementById('deletePhoneWrapper').classList.remove('hidden');
+
+      selectFormStatus(phone.status);
+
+      const modal = document.getElementById('phoneModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePhoneModal() {
+      const modal = document.getElementById('phoneModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleSavePhone(e) {
+      e.preventDefault();
+      const id = document.getElementById('editPhoneId').value;
+      const rawNum = document.getElementById('inputPhoneNum').value.trim().replace(/^№\s*/i, '');
+      if (!rawNum) return;
+
+      const warmupUntil = document.getElementById('inputWarmupUntil').value || addDays(state.selectedDate, 3);
+      const postingModeEl = document.querySelector('input[name="postingMode"]:checked');
+      const postingMode = postingModeEl ? postingModeEl.value : 'standard';
+      const altTodayType = document.getElementById('inputAltTodayType').value;
+      const note = document.getElementById('inputPhoneNote').value.trim();
+
+      if (id) {
+        const phone = state.phones.find(p => p.id === id);
+        if (phone) {
+          phone.num = rawNum;
+          phone.status = currentFormStatus;
+          phone.warmupUntil = warmupUntil;
+          phone.postingMode = postingMode;
+          phone.altAnchorDate = state.selectedDate;
+          phone.altAnchorType = altTodayType;
+          phone.platforms = { ...formPlatforms };
+          phone.note = note;
+        }
+        showToast(`Телефон №${rawNum} обновлён`, '✅');
+      } else {
+        const newPhone = normalizePhone({
+          id: 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+          num: rawNum,
+          status: currentFormStatus,
+          warmupUntil,
+          postingMode,
+          altAnchorDate: state.selectedDate,
+          altAnchorType: altTodayType,
+          platforms: { ...formPlatforms },
+          note
+        });
+        state.phones.push(newPhone);
+        state.expandedPhoneId = newPhone.id;
+        showToast(`Телефон №${rawNum} добавлен`, '📲');
+      }
+
+      saveAllTripleStorage();
+      closePhoneModal();
+      render();
+    }
+
+    function triggerDeletePhone() {
+      const id = document.getElementById('editPhoneId').value;
+      if (!id) return;
+      const delBtn = document.getElementById('deletePhoneBtn');
+
+      if (!deleteConfirmArmed) {
+        deleteConfirmArmed = true;
+        delBtn.textContent = 'Нажмите ещё раз для удаления';
+        delBtn.className = 'w-full py-2.5 bg-rose-600 text-white font-bold text-xs rounded-xl transition';
+        return;
+      }
+
+      state.phones = state.phones.filter(p => p.id !== id);
+      if (state.expandedPhoneId === id) {
+        autoSelectFirstUncompleted();
+      }
+      saveAllTripleStorage();
+      closePhoneModal();
+      showToast('Телефон удалён', '🗑');
+      render();
+    }
+
+    // Массовое добавление списком
+    let currentBulkStatus = 'posting';
+
+    function selectBulkStatus(status) {
+      currentBulkStatus = status;
+      document.querySelectorAll('.bulk-status-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-bulk-status') === status;
+        btn.className = isSelected
+          ? 'bulk-status-btn py-2.5 px-2 rounded-xl border-2 border-indigo-500 bg-indigo-600/25 text-white text-xs font-bold flex flex-col items-center gap-1 transition'
+          : 'bulk-status-btn py-2.5 px-2 rounded-xl border border-slate-700 bg-[#0B111E] text-slate-400 hover:text-slate-200 text-xs font-bold flex flex-col items-center gap-1 transition';
+      });
+      document.getElementById('bulkWarmupFields').classList.toggle('hidden', status !== 'warmup');
+      document.getElementById('bulkPostingFields').classList.toggle('hidden', status !== 'posting');
+    }
+
+    function openBulkModal() {
+      document.getElementById('bulkNumbersInput').value = '';
+      document.getElementById('bulkWarmupUntil').value = addDays(state.selectedDate, 3);
+      document.getElementById('bulkPostingMode').value = 'standard';
+      selectBulkStatus('posting');
+
+      const modal = document.getElementById('bulkModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('bulkNumbersInput').focus(), 50);
+    }
+
+    function closeBulkModal() {
+      const modal = document.getElementById('bulkModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleSaveBulkPhones(e) {
+      e.preventDefault();
+      const rawText = document.getElementById('bulkNumbersInput').value;
+      const tokens = rawText
+        .split(/[\s,;•\n\r]+/)
+        .map(s => s.trim().replace(/^№\s*/i, ''))
+        .filter(Boolean);
+
+      if (tokens.length === 0) return;
+
+      const uniqueTokens = [...new Set(tokens)];
+      const existingNums = new Set(state.phones.map(p => String(p.num).toLowerCase()));
+      const warmupUntil = document.getElementById('bulkWarmupUntil').value || addDays(state.selectedDate, 3);
+      const postingMode = document.getElementById('bulkPostingMode').value || 'standard';
+
+      let addedCount = 0;
+      uniqueTokens.forEach((num, idx) => {
+        if (!existingNums.has(num.toLowerCase())) {
+          state.phones.push(normalizePhone({
+            id: `p-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+            num,
+            status: currentBulkStatus,
+            warmupUntil,
+            postingMode,
+            altAnchorDate: state.selectedDate,
+            altAnchorType: 'new',
+            platforms: { ig: true, tt: true, yt: true },
+            note: ''
+          }));
+          existingNums.add(num.toLowerCase());
+          addedCount++;
+        }
+      });
+
+      if (!state.expandedPhoneId && state.phones.length > 0) {
+        autoSelectFirstUncompleted();
+      }
+      saveAllTripleStorage();
+      closeBulkModal();
+      showToast(addedCount > 0 ? `Добавлено телефонов: ${addedCount} шт.` : 'Все номера уже в списке', '📲');
+      render();
+    }
+
+    // Настройки, экспорт/импорт и очистка
+    let clearAllArmed = false;
+
+    function openSettingsModal() {
+      clearAllArmed = false;
+      document.getElementById('clearAllTitle').textContent = 'Очистить список телефонов';
+      document.getElementById('clearAllSub').textContent = 'Оставит пустой список (initialized: true) без автосброса';
+      updateStorageBadgesUI();
+
+      const modal = document.getElementById('settingsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function buildBackupJsonString() {
+      return JSON.stringify({
+        app: 'ICG Publisher Tracker',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        initialized: true,
+        phones: state.phones,
+        logs: state.logs,
+        comments: state.comments
+      }, null, 2);
+    }
+
+    function handleDownloadBackup() {
+      const jsonStr = buildBackupJsonString();
+      try {
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tracker-publikatora-${todayStr}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Файл резервной копии (.json) скачан', '💾');
+      } catch (e) {
+        handleCopyBackupJson();
+      }
+    }
+
+    function handleCopyBackupJson() {
+      const jsonStr = buildBackupJsonString();
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = jsonStr;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('JSON резервной копии скопирован в буфер', '📋');
+      } catch (e) {
+        showToast('Не удалось скопировать в буфер', '⚠️');
+      }
+    }
+
+    function applyImportedJson(rawText) {
+      try {
+        const parsed = JSON.parse(rawText);
+        const validated = validateStatePayload(parsed);
+        if (!validated) {
+          showToast('Неверный формат JSON резервной копии', '⚠️');
+          return;
+        }
+        state.initialized = true;
+        state.phones = validated.phones;
+        state.logs = validated.logs;
+        state.comments = validated.comments;
+        autoSelectFirstUncompleted();
+        saveAllTripleStorage();
+        closeSettingsModal();
+        showToast(`Восстановлено телефонов: ${state.phones.length} шт.`, '✅');
+        render();
+      } catch (e) {
+        showToast('Ошибка чтения JSON — проверьте текст файла', '⚠️');
+      }
+    }
+
+    function handleImportText() {
+      const txt = document.getElementById('importJsonText').value.trim();
+      if (!txt) {
+        showToast('Вставьте текст JSON в поле выше', '⚠️');
+        return;
+      }
+      applyImportedJson(txt);
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        applyImportedJson(String(e.target?.result || ''));
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function handleResetTodayMarks() {
+      state.logs[state.selectedDate] = {};
+      autoSelectFirstUncompleted();
+      saveAllTripleStorage();
+      closeSettingsModal();
+      showToast(`Отметки за ${formatShortDate(state.selectedDate)} сброшены`, '🔄');
+      render();
+    }
+
+    function handleClearAll() {
+      if (!clearAllArmed) {
+        clearAllArmed = true;
+        document.getElementById('clearAllTitle').textContent = 'Нажмите ещё раз для очистки списка';
+        document.getElementById('clearAllSub').textContent = 'Список станет пустым и останется пустым после обновления';
+        return;
+      }
+      state.phones = [];
+      state.expandedPhoneId = null;
+      saveAllTripleStorage();
+      closeSettingsModal();
+      showToast('Список телефонов очищен', '✨');
+      render();
+    }
+
+    let toastTimer = null;
+    function showToast(text, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = text;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2600);
+    }
+
+    /**
+     * ============================================================================
+     * РЕНДЕРИНГ ИНТЕРФЕЙСА
+     * ============================================================================
+     */
+    function getStatusPresentation(phone, dateStr) {
+      if (phone.status === 'warmup') {
+        const endStr = phone.warmupUntil || addDays(dateStr, 3);
+        const daysLeft = diffDays(endStr, dateStr);
+        if (daysLeft > 0) {
+          const dayNum = Math.max(1, 4 - daysLeft);
+          return {
+            badgeClass: 'bg-orange-950/70 text-orange-200 border-orange-500/40',
+            badgeText: `🔥 Прогрев · День ${dayNum}/4 (до ${formatShortDate(endStr)})`,
+            isWarmupReady: false
+          };
+        } else if (daysLeft === 0) {
+          return {
+            badgeClass: 'bg-amber-950/80 text-amber-200 border-amber-400/50',
+            badgeText: `🔥 Прогрев · День 4/4 (Сдача пруфов!)`,
+            isWarmupReady: true
+          };
+        } else {
+          return {
+            badgeClass: 'bg-rose-950/75 text-rose-200 border-rose-500/40',
+            badgeText: `⚠️ Прогрев завершён (${formatShortDate(endStr)}) · Пора в Постинг`,
+            isWarmupReady: true
+          };
+        }
+      }
+
+      if (phone.status === 'posting') {
+        if (phone.postingMode === 'alternating') {
+          const postType = getAlternatingPostType(phone, dateStr);
+          const isNew = postType === 'Новое видео';
+          return {
+            badgeClass: isNew
+              ? 'bg-indigo-950/80 text-indigo-200 border-indigo-500/40'
+              : 'bg-violet-950/80 text-violet-200 border-violet-500/40',
+            badgeText: `🚀 Постинг · 1 пост: ${postType}`,
+            isWarmupReady: false
+          };
+        }
+        if (phone.postingMode === 'warmup_only') {
+          return {
+            badgeClass: 'bg-sky-950/80 text-sky-200 border-sky-500/40',
+            badgeText: '🚀 Постинг · Только подогрев (без роликов)',
+            isWarmupReady: false
+          };
+        }
+        return {
+          badgeClass: 'bg-emerald-950/75 text-emerald-200 border-emerald-500/40',
+          badgeText: '🚀 Постинг · 2 поста/день (1 Новое + 1 Перепабл.)',
+          isWarmupReady: false
+        };
+      }
+
+      return {
+        badgeClass: 'bg-slate-800 text-slate-300 border-slate-700',
+        badgeText: '⏸ Стоп / Пауза',
+        isWarmupReady: false
+      };
+    }
+
+    function getInstructionHTML(phone, roundKey) {
+      if (phone.status === 'pause') {
+        return `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-400 leading-relaxed">
+            <span class="font-bold text-slate-200">Аккаунт на паузе.</span> Действия и публикации не требуются, пока статус не переведён в Прогрев или Постинг.
+          </div>
+        `;
+      }
+
+      if (phone.status === 'warmup') {
+        return `
+          <div class="bg-orange-950/35 border border-orange-500/30 rounded-xl p-3 text-xs text-orange-100 leading-relaxed space-y-1.5">
+            <div class="font-bold text-orange-300">📋 Инструкция (${roundKey === 'r1' ? 'Заход 1 · Утро' : 'Заход 2 · Вечер'}):</div>
+            <ul class="space-y-1 text-[11px] text-orange-100/90">
+              <li>• <strong>Время:</strong> ~7 мин на соцсеть (IG Reels / TT «Для вас» / YT только Shorts), строго со звуком и на языке гео.</li>
+              <li>• <strong>Смотреть:</strong> 8–10 роликов до конца (не по теме — листаем сразу).</li>
+              <li>• <strong>Подписки:</strong> 7 шт. по одной через профиль (14/день, к сдаче пруфов нужно 40+).</li>
+              <li>• <strong>Лайки / Сохр. / Комм.:</strong> 3–5 лайков (6–10/д), 1 сохр. (1–2/д), 1 комм. по теме (1–2/д).</li>
+              <li>• <strong>Отчёт:</strong> скрины новых действий за день в бота до 23:59.</li>
+            </ul>
+          </div>
+        `;
+      }
+
+      if (roundKey === 'r1') {
+        let postHint = 'Делаем <strong>1-ю публикацию</strong> (с описанием/хэштегами из бота)';
+        if (phone.postingMode === 'alternating') {
+          postHint = `Делаем 1 публикацию дня (<strong>${getAlternatingPostType(phone, state.selectedDate)}</strong>)`;
+        } else if (phone.postingMode === 'warmup_only') {
+          postHint = `Ролика нет — делаем только утренний подогрев без публикации`;
+        }
+        return `
+          <div class="bg-indigo-950/40 border border-indigo-500/30 rounded-xl p-3 text-xs text-indigo-100 leading-relaxed space-y-1">
+            <div class="font-bold text-indigo-300">📋 Инструкция (Заход 1 · Утро):</div>
+            <p class="text-[11px] text-indigo-100/90"><strong>1.</strong> Чек-ин в боте. <strong>2.</strong> Греем активные соцсети по очереди со звуком (IG 5 мин, TT 2 мин, YT Shorts 2 мин). <strong>3.</strong> ${postHint} и жмём «Опубликовал».</p>
+          </div>
+        `;
+      } else {
+        let postHint2 = 'Делаем <strong>2-ю публикацию</strong> (интервал ≥ 3 ч) и отвечаем под своими постами';
+        if (phone.postingMode === 'alternating') {
+          postHint2 = 'В режиме 1 поста/день вторая публикация не нужна — делаем только вечерний подогрев';
+        } else if (phone.postingMode === 'warmup_only') {
+          postHint2 = 'Делаем вечерний подогрев без публикации — день закрыт';
+        }
+        return `
+          <div class="bg-indigo-950/40 border border-indigo-500/30 rounded-xl p-3 text-xs text-indigo-100 leading-relaxed space-y-1">
+            <div class="font-bold text-indigo-300">📋 Инструкция (Заход 2 · Вечер):</div>
+            <p class="text-[11px] text-indigo-100/90"><strong>1.</strong> Интервал от 3–4 часов после утра. <strong>2.</strong> Греем активные соцсети (IG 5 мин, TT 2 мин, YT Shorts 2 мин). <strong>3.</strong> ${postHint2}.</p>
+          </div>
+        `;
+      }
+    }
+
+    function getNormsHTML(phone) {
+      if (phone.status === 'pause') return '';
+      const pl = phone.platforms || { ig: true, tt: true, yt: true };
+
+      if (phone.status === 'warmup') {
+        return `
+          <div class="bg-[#0B111E] border border-slate-800 rounded-xl p-3">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Нормы на 1 заход (на каждую соцсеть, ~7 мин)</div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-[#131C2E] p-2.5 rounded-lg border border-slate-800">
+                <span class="text-slate-400 text-[11px]">Роликов по нише:</span>
+                <div class="font-bold text-white mt-0.5">8–10 шт. <span class="text-[10px] font-normal text-slate-400">(со звуком)</span></div>
+              </div>
+              <div class="bg-[#131C2E] p-2.5 rounded-lg border border-slate-800">
+                <span class="text-slate-400 text-[11px]">Подписки по одной:</span>
+                <div class="font-bold text-orange-300 mt-0.5">7 шт. <span class="text-[10px] font-normal text-slate-400">(14/д · 40+ за 3–4 д)</span></div>
+              </div>
+              <div class="bg-[#131C2E] p-2.5 rounded-lg border border-slate-800">
+                <span class="text-slate-400 text-[11px]">Лайки досмотренным:</span>
+                <div class="font-bold text-white mt-0.5">3–5 шт. <span class="text-[10px] font-normal text-slate-400">(6–10/д)</span></div>
+              </div>
+              <div class="bg-[#131C2E] p-2.5 rounded-lg border border-slate-800">
+                <span class="text-slate-400 text-[11px]">Сохр. / Коммент:</span>
+                <div class="font-bold text-white mt-0.5">1 сохр. · 1 комм.</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="bg-[#0B111E] border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Точные нормы на 1 заход (и суточный/недельный потолок)</div>
+          <div class="space-y-1.5 text-xs">
+            ${pl.ig ? `
+              <div class="bg-[#131C2E] px-2.5 py-2 rounded-lg border border-pink-500/25 leading-snug">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-bold text-pink-400">Instagram (5 мин прогрев + 2 мин пост)</span>
+                  <span class="text-[10px] font-semibold text-slate-400">Подп.: 1–2/д (нед. 6–12, макс 4/д)</span>
+                </div>
+                <div class="text-slate-200 mt-0.5">Ролики <strong>5–10</strong> + <strong>5 сторис</strong> · Лайки <strong>2–4</strong> <span class="text-slate-400">(макс 8/д)</span> · Сохр. <strong>1–2</strong> <span class="text-slate-400">(макс 3/д)</span></div>
+              </div>
+            ` : ''}
+            ${pl.tt ? `
+              <div class="bg-[#131C2E] px-2.5 py-2 rounded-lg border border-slate-700/80 leading-snug">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-bold text-white">TikTok (2 мин прогрев + 2 мин пост)</span>
+                  <span class="text-[10px] font-semibold text-slate-400">Подп.: нед. 2–3, макс 2/д</span>
+                </div>
+                <div class="text-slate-200 mt-0.5">Ролики <strong>3–5</strong> <span class="text-slate-400">(до 70/нед)</span> · Лайки <strong>1–2</strong> <span class="text-rose-400 font-semibold">(макс 4/д)</span> · Сохр. <strong>1</strong> <span class="text-rose-400 font-semibold">(макс 2/д)</span></div>
+              </div>
+            ` : ''}
+            ${pl.yt ? `
+              <div class="bg-[#131C2E] px-2.5 py-2 rounded-lg border border-red-500/25 leading-snug">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-bold text-red-400">YouTube (2 мин прогрев + 2 мин пост)</span>
+                  <span class="text-[10px] font-semibold text-slate-400">Подп.: нед. 2–3, макс 2/д</span>
+                </div>
+                <div class="text-slate-200 mt-0.5">Shorts <strong>3–5</strong> · Лайки <strong>1–2</strong> <span class="text-rose-400 font-semibold">(макс 4/д)</span> · Сохр. <strong>1</strong> <span class="text-rose-400 font-semibold">(макс 2/д)</span></div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function getCommentAdvisorHTML(phone) {
+      if (phone.status === 'pause') return '';
+      const pl = phone.platforms || { ig: true, tt: true, yt: true };
+
+      const allPlatforms = [
+        { key: 'ig', label: 'Instagram', normLabel: phone.status === 'warmup' ? '1–2/день' : 'неделя 6–18 · макс 3/день', dot: 'bg-pink-500' },
+        { key: 'tt', label: 'TikTok', normLabel: phone.status === 'warmup' ? '1–2/день' : 'неделя 2–3 · макс 1/день', dot: 'bg-slate-200' },
+        { key: 'yt', label: 'YouTube', normLabel: phone.status === 'warmup' ? '1–2/день' : 'неделя 1–2 · макс 1/день', dot: 'bg-red-500' }
+      ].filter(item => pl[item.key]);
+
+      const rows = allPlatforms.map(item => {
+        const todayC = getCommentCount(state.selectedDate, phone.id, item.key);
+        const weekC = getWeeklyCommentTotal(state.selectedDate, phone.id, item.key);
+        const advice = getCommentAdvice(phone, item.key, state.selectedDate);
+
+        return `
+          <div class="bg-[#131C2E] border border-slate-800 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full ${item.dot} shrink-0"></span>
+                <div>
+                  <div class="text-xs font-bold text-white">${item.label}</div>
+                  <div class="text-[10px] text-slate-400">Норма: ${item.normLabel}</div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="text-right mr-1">
+                  <div class="text-[11px] font-bold text-white">Сегодня: ${todayC}</div>
+                  <div class="text-[10px] text-indigo-300 font-semibold">Неделя: ${weekC}</div>
+                </div>
+                <button type="button" onclick="adjustComment('${phone.id}', '${item.key}', -1)"
+                  class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-extrabold text-sm flex items-center justify-center transition"
+                  aria-label="Убавить комментарий">−</button>
+                <button type="button" onclick="adjustComment('${phone.id}', '${item.key}', 1)"
+                  class="w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-extrabold text-sm flex items-center justify-center transition shadow-sm"
+                  aria-label="Добавить комментарий">+</button>
+              </div>
+            </div>
+
+            <div class="text-[11px] font-medium px-2.5 py-1.5 rounded-lg border leading-snug ${advice.badgeClass}">
+              ${advice.text}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="bg-[#0B111E] border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">💬 Советник по комментариям (ПН–ВС)</span>
+            <span class="text-[10px] font-medium text-slate-500">Учёт дня и недели</span>
+          </div>
+          <div class="space-y-2">
+            ${rows}
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      const activePhones = state.phones.filter(p => p.status !== 'pause');
+      const doneRoundCount = activePhones.filter(p => isRoundDone(state.selectedDate, p, state.activeRound)).length;
+      const doneFullDayCount = activePhones.filter(p => isFullDayDone(state.selectedDate, p)).length;
+      const totalActive = activePhones.length;
+      const progressPct = totalActive > 0 ? Math.round((doneRoundCount / totalActive) * 100) : 0;
+
+      const weekDaysLabels = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+      const weekStart = state.weekAnchorMonday;
+      const weekEnd = addDays(weekStart, 6);
+      const isCurrentWeek = weekStart === getMondayOfWeek(todayStr);
+
+      let calendarDaysHTML = '';
+      for (let i = 0; i < 7; i++) {
+        const dStr = addDays(weekStart, i);
+        const dayNum = Number(dStr.split('-')[2]);
+        const isSelected = dStr === state.selectedDate;
+        const isToday = dStr === todayStr;
+
+        calendarDaysHTML += `
+          <button type="button" onclick="selectCalendarDate('${dStr}')"
+            class="flex flex-col items-center justify-center py-2 px-1 rounded-xl transition relative ${
+              isSelected
+                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-950/60 font-extrabold'
+                : isToday
+                  ? 'bg-indigo-950/60 text-indigo-200 border border-indigo-500/40 font-bold'
+                  : 'bg-[#0B111E] hover:bg-slate-800 text-slate-300 border border-slate-800/80'
+            }">
+            <span class="text-[10px] uppercase tracking-wider ${isSelected ? 'text-indigo-200' : 'text-slate-500'}">${weekDaysLabels[i]}</span>
+            <span class="text-sm mt-0.5">${dayNum}</span>
+            ${isToday ? `<span class="w-1.5 h-1.5 rounded-full mt-0.5 ${isSelected ? 'bg-emerald-300' : 'bg-indigo-400'}"></span>` : '<span class="h-2"></span>'}
+          </button>
+        `;
+      }
+
+      const reminders = getCalendarReminders(state.selectedDate);
+      const remindersHTML = reminders.length > 0
+        ? `<div class="mt-2.5 space-y-1.5">
+            ${reminders.map(r => `
+              <div class="text-xs font-medium px-3 py-2 rounded-xl border leading-snug ${r.color}">
+                ${r.text}
+              </div>
+            `).join('')}
+          </div>`
+        : '';
+
+      const filteredPhones = state.phones.filter(p => {
+        if (state.filter === 'uncompleted') {
+          return p.status !== 'pause' && !isRoundDone(state.selectedDate, p, state.activeRound);
+        }
+        if (state.filter === 'warmup') return p.status === 'warmup';
+        if (state.filter === 'posting') return p.status === 'posting';
+        return true;
+      });
+
+      const counts = {
+        all: state.phones.length,
+        uncompleted: activePhones.filter(p => !isRoundDone(state.selectedDate, p, state.activeRound)).length,
+        warmup: state.phones.filter(p => p.status === 'warmup').length,
+        posting: state.phones.filter(p => p.status === 'posting').length
+      };
+
+      let phonesListHTML = '';
+      if (state.phones.length === 0) {
+        phonesListHTML = `
+          <div class="bg-[#162033] border border-slate-800 rounded-3xl p-6 text-center space-y-4 shadow-lg">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 flex items-center justify-center text-2xl">
+              📱
+            </div>
+            <div class="space-y-1.5">
+              <h2 class="text-base font-extrabold text-white">Список телефонов пуст</h2>
+              <p class="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">
+                Добавьте свои рабочие телефоны по одному или сразу пачкой. Все данные сохраняются локально (кэш + зеркало + IndexedDB) и никогда не сбрасываются.
+              </p>
+            </div>
+
+            <div class="space-y-2.5 pt-1 max-w-xs mx-auto">
+              <button type="button" onclick="openAddPhoneModal()"
+                class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white text-xs font-bold rounded-xl shadow-lg shadow-indigo-950/50 transition">
+                + Телефон
+              </button>
+              <button type="button" onclick="openBulkModal()"
+                class="w-full py-3.5 px-4 bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-slate-200 text-xs font-bold rounded-xl border border-slate-700 transition">
+                + Списком (несколько сразу)
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (filteredPhones.length === 0) {
+        phonesListHTML = `
+          <div class="bg-[#162033] border border-slate-800 rounded-2xl p-8 text-center space-y-2">
+            <div class="text-3xl">🎉</div>
+            <div class="text-sm font-bold text-white">В этом фильтре нет телефонов</div>
+            <p class="text-xs text-slate-400">Все задачи по выбранной вкладке закрыты или переключитесь на «Все».</p>
+          </div>
+        `;
+      } else {
+        const nextQueuePhone = state.phones.find(p => p.status !== 'pause' && !isRoundDone(state.selectedDate, p, state.activeRound));
+
+        phonesListHTML = filteredPhones.map((phone) => {
+          const globalIdx = state.phones.findIndex(p => p.id === phone.id);
+          const isFirst = globalIdx === 0;
+          const isLast = globalIdx === state.phones.length - 1;
+          const isExpanded = state.expandedPhoneId === phone.id;
+          const statusInfo = getStatusPresentation(phone, state.selectedDate);
+          const log = getPhoneDayLog(state.selectedDate, phone.id);
+          const activeKeys = getActivePlatformKeys(phone);
+          const r1DoneCount = activeKeys.filter(k => log.r1[k]).length;
+          const r2DoneCount = activeKeys.filter(k => log.r2[k]).length;
+          const totalPlCount = activeKeys.length;
+          const currentRoundDone = isRoundDone(state.selectedDate, phone, state.activeRound);
+          const isNextInQueue = nextQueuePhone && nextQueuePhone.id === phone.id;
+          const activeLog = log[state.activeRound];
+
+          const platformMeta = [
+            { key: 'ig', name: 'Instagram' },
+            { key: 'tt', name: 'TikTok' },
+            { key: 'yt', name: 'YouTube' }
+          ].filter(item => activeKeys.includes(item.key));
+
+          return `
+            <div id="card-${phone.id}" class="bg-[#162033] rounded-2xl border transition-all ${
+              isNextInQueue
+                ? 'border-indigo-500 ring-2 ring-indigo-500/25 shadow-lg shadow-indigo-950/40'
+                : currentRoundDone && phone.status !== 'pause'
+                  ? 'border-emerald-500/35 bg-emerald-950/15'
+                  : 'border-slate-800'
+            }">
+              <!-- Шапка карточки -->
+              <div onclick="toggleExpandPhone('${phone.id}')" class="p-4 cursor-pointer select-none">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="space-y-1.5 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-[11px] font-bold text-slate-500">#${globalIdx + 1}</span>
+                      <span class="text-lg font-extrabold tracking-tight text-white">Телефон №${phone.num}</span>
+                      ${isNextInQueue ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-600 text-white">В очереди</span>` : ''}
+                      ${currentRoundDone && phone.status !== 'pause' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">✓ Заход закрыт</span>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded-lg border ${statusInfo.badgeClass}">
+                        ${statusInfo.badgeText}
+                      </span>
+                      ${phone.status !== 'pause' ? `
+                        <button type="button" onclick="toggleWarmupPostingOneTap('${phone.id}', event)"
+                          class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 active:scale-95 transition"
+                          title="Переключить Прогрев / Постинг в 1 тап">
+                          ${phone.status === 'warmup' ? '→ В Постинг' : '→ В Прогрев'}
+                        </button>
+                      ` : ''}
+                    </div>
+                  </div>
+
+                  <!-- Кнопки порядка вверх/вниз, редактирование и раскрытие -->
+                  <div class="flex items-center gap-0.5 shrink-0">
+                    <button type="button" onclick="movePhoneOrder('${phone.id}', -1, event)" ${isFirst ? 'disabled' : ''}
+                      class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-25 disabled:pointer-events-none transition"
+                      title="Переместить выше в очереди">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+                    </button>
+                    <button type="button" onclick="movePhoneOrder('${phone.id}', 1, event)" ${isLast ? 'disabled' : ''}
+                      class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-25 disabled:pointer-events-none transition"
+                      title="Переместить ниже в очереди">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <button type="button" onclick="openEditPhoneModal('${phone.id}', event)"
+                      class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                      title="Редактировать телефон">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                    </button>
+                    <div class="p-1 text-slate-400">
+                      <svg class="w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Мини-индикатор Утра / Вечера -->
+                ${phone.status !== 'pause' ? `
+                  <div class="mt-2.5 flex items-center justify-between gap-2 flex-wrap text-[11px] font-semibold">
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-md ${r1DoneCount === totalPlCount ? 'bg-emerald-500/20 text-emerald-300' : 'bg-[#0B111E] text-slate-400 border border-slate-800'}">
+                        ☀️ Утро: ${r1DoneCount}/${totalPlCount}
+                      </span>
+                      <span class="px-2 py-0.5 rounded-md ${r2DoneCount === totalPlCount ? 'bg-emerald-500/20 text-emerald-300' : 'bg-[#0B111E] text-slate-400 border border-slate-800'}">
+                        🌙 Вечер: ${r2DoneCount}/${totalPlCount}
+                      </span>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-500 uppercase">
+                      ${platformMeta.map(m => m.key.toUpperCase()).join(' · ')}
+                    </span>
+                  </div>
+                ` : ''}
+
+                ${phone.note ? `
+                  <div class="mt-2.5 bg-amber-950/45 border border-amber-500/30 text-amber-200 rounded-xl px-3 py-2 text-xs font-medium flex items-start gap-2 leading-snug">
+                    <span class="shrink-0">⚠️</span>
+                    <span>${phone.note}</span>
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Развёрнутая рабочая зона -->
+              ${isExpanded ? `
+                <div class="px-4 pb-4 pt-1 border-t border-slate-800/90 space-y-3.5 animate-fade-in">
+
+                  ${statusInfo.isWarmupReady ? `
+                    <div class="bg-amber-950/60 border border-amber-500/40 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div class="text-xs font-bold text-amber-200">
+                        🔥 Финал прогрева: сдайте пруфы в бота и переведите аккаунт в Постинг!
+                      </div>
+                      <button type="button" onclick="toggleWarmupPostingOneTap('${phone.id}', event)"
+                        class="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shrink-0 transition">
+                        Перевести в Постинг →
+                      </button>
+                    </div>
+                  ` : ''}
+
+                  ${getInstructionHTML(phone, state.activeRound)}
+                  ${getNormsHTML(phone)}
+                  ${getCommentAdvisorHTML(phone)}
+
+                  ${phone.status !== 'pause' ? `
+                    <div class="space-y-2 pt-1">
+                      <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Выполнение захода (${state.activeRound === 'r1' ? 'Заход 1 · Утро' : 'Заход 2 · Вечер'})
+                        </span>
+                      </div>
+
+                      <div class="grid grid-cols-${platformMeta.length} gap-2">
+                        ${platformMeta.map(pl => `
+                          <button type="button" onclick="togglePlatformCheck('${phone.id}', '${pl.key}')"
+                            class="min-h-[52px] px-2 py-2.5 rounded-xl border-2 font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 ${
+                              activeLog[pl.key]
+                                ? 'bg-emerald-600 border-emerald-500 text-white shadow-md shadow-emerald-950/50'
+                                : 'bg-[#0B111E] border-slate-700 text-slate-300 hover:border-slate-500'
+                            }">
+                            <span>${activeLog[pl.key] ? '✓' : '○'}</span>
+                            <span>${pl.name}</span>
+                          </button>
+                        `).join('')}
+                      </div>
+
+                      <button type="button" onclick="completeAndNextPhone('${phone.id}')"
+                        class="w-full mt-2 py-3.5 px-4 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold text-xs sm:text-sm rounded-xl shadow-lg shadow-indigo-950/50 transition flex items-center justify-center gap-2">
+                        <span>Завершить телефон и перейти к следующему</span>
+                        <span>↓</span>
+                      </button>
+                    </div>
+                  ` : ''}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      app.innerHTML = `
+        <!-- Верхняя закреплённая панель -->
+        <header class="sticky top-0 z-30 bg-[#111928]/95 backdrop-blur border-b border-slate-800 px-4 pt-3.5 pb-3 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">Трекер Публикатора</h1>
+                <span id="localCacheBadge" class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  Сохранено локально · Кэш + зеркало
+                </span>
+              </div>
+              <p class="text-xs font-medium text-slate-400">
+                ${state.activeRound === 'r1' ? 'Утро' : 'Вечер'}: <strong class="text-white">${doneRoundCount} из ${totalActive}</strong> · Весь день: <strong class="text-emerald-400">${doneFullDayCount}/${totalActive}</strong>
+              </p>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="openSettingsModal()"
+                class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition"
+                title="Локальный кэш и резервные копии">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              </button>
+              <button type="button" onclick="openBulkModal()"
+                class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition"
+                title="Добавить сразу списком">
+                + Списком
+              </button>
+              <button type="button" onclick="openAddPhoneModal()"
+                class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-bold shadow-sm transition">
+                + Телефон
+              </button>
+            </div>
+          </div>
+
+          <!-- Полоска прогресса -->
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full bg-emerald-500 transition-all duration-300 rounded-full" style="width: ${progressPct}%"></div>
+          </div>
+
+          <!-- Календарь недели ПН–ВС -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="shiftWeek(-1)" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400" title="Предыдущая неделя">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <span class="text-[11px] font-bold text-slate-300">
+                  Неделя ${formatShortDate(weekStart)} – ${formatShortDate(weekEnd)}
+                </span>
+                <button type="button" onclick="shiftWeek(1)" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400" title="Следующая неделя">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </button>
+              </div>
+
+              ${state.selectedDate !== todayStr || !isCurrentWeek ? `
+                <button type="button" onclick="jumpToToday()" class="text-[11px] font-bold text-indigo-300 hover:text-white bg-indigo-500/20 border border-indigo-500/30 px-2 py-0.5 rounded-md">
+                  Сегодня
+                </button>
+              ` : `<span class="text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded-md">Сегодня · ${formatShortDate(todayStr)}</span>`}
+            </div>
+
+            <div class="grid grid-cols-7 gap-1">
+              ${calendarDaysHTML}
+            </div>
+
+            ${remindersHTML}
+          </div>
+
+          <!-- Переключатель заходов -->
+          <div class="space-y-1.5">
+            <div class="grid grid-cols-2 gap-1.5 p-1 bg-[#0B111E] border border-slate-800 rounded-xl">
+              <button type="button" onclick="setActiveRound('r1')"
+                class="py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                  state.activeRound === 'r1'
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200'
+                }">
+                <span>☀️ Заход 1 · Утро</span>
+              </button>
+              <button type="button" onclick="setActiveRound('r2')"
+                class="py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                  state.activeRound === 'r2'
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200'
+                }">
+                <span>🌙 Заход 2 · Вечер</span>
+              </button>
+            </div>
+            <p class="text-[11px] text-center font-medium text-slate-400">
+              Строго по очереди: один телефон в руках. Интервал между заходами — 3–4 часа.
+            </p>
+          </div>
+        </header>
+
+        <!-- Фильтры -->
+        ${state.phones.length > 0 ? `
+          <div class="px-4 pt-3 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            ${[
+              { key: 'all', label: `Все (${counts.all})` },
+              { key: 'uncompleted', label: `Невыполненные (${counts.uncompleted})` },
+              { key: 'warmup', label: `🔥 Прогрев (${counts.warmup})` },
+              { key: 'posting', label: `🚀 Постинг (${counts.posting})` }
+            ].map(tab => `
+              <button type="button" onclick="setFilter('${tab.key}')"
+                class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
+                  state.filter === tab.key
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-[#162033] text-slate-300 border border-slate-800 hover:bg-slate-800'
+                }">
+                ${tab.label}
+              </button>
+            `).join('')}
+          </div>
+        ` : '<div class="pt-3"></div>'}
+
+        <!-- Основной список телефонов -->
+        <main class="px-4 pt-1 space-y-3 flex-1">
+          ${phonesListHTML}
+        </main>
+      `;
+    }
+
+    // Старт приложения из тройного локального хранилища
+    window.addEventListener('DOMContentLoaded', async () => {
+      await bootstrapTripleStorage();
+      autoSelectFirstUncompleted();
+      render();
+    });
+  </script>
+</body>
+</html>
